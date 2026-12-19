@@ -22,11 +22,25 @@ jobs:
         with:
           gradle-version: 8.7
 
+      # Finds the folder that contains settings.gradle(.kts), wherever it was uploaded
+      - name: Locate project
+        id: proj
+        run: |
+          f=$(find . -name 'settings.gradle*' -not -path './.git/*' | head -n 1)
+          if [ -z "$f" ]; then
+            echo "No settings.gradle(.kts) found in repo. Files present:"; find . -not -path './.git/*' | head -50
+            exit 1
+          fi
+          dir=$(dirname "$f")
+          echo "Project dir: $dir"
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+
       - name: Build debug APK
+        working-directory: ${{ steps.proj.outputs.dir }}
         run: gradle assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: city-attractions-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: ${{ steps.proj.outputs.dir }}/app/build/outputs/apk/debug/*.apk
